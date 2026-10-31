@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f5f9ff">
+    <title>Admin List · FB News Channel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --brand: #e5222b;
+            --brand-dark: #b71522;
+            --ink: #172338;
+            --muted: #667085;
+            --line: #e3e7ed;
+            --paper: #fff;
+            --page: #f5f8fc;
+            --green: #18774c;
+        }
+        * { box-sizing: border-box; }
+        body { min-height: 100vh; margin: 0; display: flex; flex-direction: column; background: var(--page); color: var(--ink); font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+        button, a { font: inherit; }
+        .navbar { position: sticky; top: 0; z-index: 5; display: flex; min-height: 72px; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 0.75rem 6%; background: var(--paper); box-shadow: 0 5px 20px rgba(25, 40, 65, 0.06); }
+        .logo a { display: inline-flex; align-items: center; gap: 0.65rem; color: var(--ink); text-decoration: none; }
+        .logo img { display: block; width: auto; max-width: 190px; height: 42px; object-fit: contain; }
+        .nav-menu { display: flex; align-items: center; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+        .nav-menu a { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.65rem 0.85rem; border-radius: 9px; color: #465166; font-size: 0.9rem; font-weight: 650; text-decoration: none; transition: background 0.18s, color 0.18s; }
+        .nav-menu a:hover, .nav-menu a.active { background: #fff0f0; color: var(--brand-dark); }
+        .nav-menu a i { color: var(--brand); }
+        .menu-toggle { display: none; padding: 0.55rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); cursor: pointer; }
+        .page-hero { position: relative; overflow: hidden; padding: clamp(3rem, 7vw, 5.6rem) 6% clamp(3.2rem, 7vw, 5rem); background: linear-gradient(115deg, #fff 0%, #fff 50%, #fff4f3 100%); border-bottom: 1px solid #f0e5e5; }
+        .page-hero::after { position: absolute; top: -110px; right: 5%; width: 360px; height: 360px; border: 1px solid rgba(229, 34, 43, 0.09); border-radius: 50%; box-shadow: 0 0 0 35px rgba(229, 34, 43, 0.025), 0 0 0 75px rgba(229, 34, 43, 0.02); content: ""; pointer-events: none; }
+        .hero-content { position: relative; z-index: 1; width: min(1080px, 100%); margin: 0 auto; }
+        .eyebrow { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--brand-dark); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.13em; text-transform: uppercase; }
+        .eyebrow i { font-size: 0.82rem; }
+        h1 { max-width: 760px; margin: 0.85rem 0 0.75rem; color: var(--ink); font-size: clamp(2.4rem, 5.5vw, 4.2rem); letter-spacing: -0.055em; line-height: 1.03; }
+        .hero-content > p { max-width: 610px; margin: 0; color: #5e6a7e; font-size: 1.02rem; line-height: 1.7; }
+        .admin-list-wrap { width: min(1080px, 100%); flex: 1; margin: -1.5rem auto 4.5rem; padding: 0 6%; position: relative; z-index: 2; }
+        .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; margin-bottom: 1rem; }
+        .list-count { color: var(--muted); font-size: 0.88rem; }
+        .list-count strong { margin-right: 0.35rem; color: var(--ink); font-size: 1.05rem; }
+        .refresh-button { display: inline-flex; min-height: 42px; align-items: center; gap: 0.5rem; padding: 0.55rem 0.85rem; border: 1px solid #dfe3e9; border-radius: 9px; background: var(--paper); color: #465166; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: border-color 0.18s, color 0.18s, transform 0.18s; }
+        .refresh-button:hover { transform: translateY(-1px); border-color: #f0b7ba; color: var(--brand-dark); }
+        .refresh-button:disabled { cursor: wait; opacity: 0.6; transform: none; }
+        .list-panel { overflow: hidden; border: 1px solid #e5e8ee; border-radius: 13px; background: var(--paper); box-shadow: 0 16px 42px rgba(23, 35, 56, 0.06); }
+        .list-header, .admin-row { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(190px, 1.25fr) minmax(130px, 0.8fr) minmax(240px, auto); align-items: center; gap: 1.25rem; padding: 1rem 1.4rem; }
+        .list-header { background: #f9fafc; color: #788397; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
+        .admin-row { min-height: 86px; border-top: 1px solid var(--line); }
+        .admin-identity strong { display: block; color: var(--ink); font-size: 0.93rem; overflow-wrap: anywhere; }
+        .admin-identity small { display: block; margin-top: 0.22rem; color: #8a94a5; font-size: 0.74rem; }
+        .admin-email { color: #5e6a7e; font-size: 0.86rem; overflow-wrap: anywhere; }
+        .status-pill { display: inline-flex; width: fit-content; align-items: center; gap: 0.42rem; padding: 0.38rem 0.58rem; border-radius: 999px; font-size: 0.73rem; font-weight: 750; text-transform: capitalize; white-space: nowrap; }
+        .status-pill::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+        .status-pending { background: #fff5e5; color: #9a5d00; }
+        .status-approved { background: #eaf7ef; color: var(--green); }
+        .status-unapproved { background: #eef1f5; color: #596579; }
+        .row-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
+        .row-actions button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.45rem 0.68rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #465166; font-size: 0.78rem; font-weight: 750; cursor: pointer; transition: background 0.16s, border-color 0.16s, color 0.16s; }
+        .row-actions .approve-action { border-color: #b8dec9; color: var(--green); }
+        .row-actions .approve-action:hover { background: #effaf3; }
+        .row-actions .ignore-action:hover, .row-actions .delete-action:hover { border-color: #e9c9cb; background: #fff3f3; color: var(--brand-dark); }
+        .row-actions .unapprove-action:hover { border-color: #d6dce5; background: #f4f6f9; color: #344258; }
+        .row-actions button:disabled { cursor: not-allowed; opacity: 0.5; }
+        .delete-hint { flex-basis: 100%; color: #929bab; font-size: 0.69rem; text-align: right; }
+        .primary-label { color: #8a94a5; font-size: 0.76rem; font-weight: 650; text-align: right; }
+        .list-message { min-height: 1.35rem; margin: 0 0 0.65rem; color: var(--muted); font-size: 0.86rem; }
+        .list-message.error { color: #aa2630; }
+        .empty-state { padding: 2.8rem 1.2rem; color: var(--muted); text-align: center; }
+        .empty-state i { display: block; margin-bottom: 0.8rem; color: #c0c7d2; font-size: 1.7rem; }
+        footer { margin-top: auto; padding: 1.5rem 6%; background: #111d30; color: #cbd5e1; font-size: 0.82rem; }
+        footer p + p { margin-top: 0.4rem; color: rgba(255,255,255,0.58); }
+        :focus-visible { outline: 3px solid rgba(229, 34, 43, 0.42); outline-offset: 3px; }
+        @media (max-width: 850px) {
+            .navbar { padding-right: 5%; padding-left: 5%; }
+            .admin-list-wrap { padding-right: 5%; padding-left: 5%; }
+            .list-header { display: none; }
+            .admin-row { grid-template-columns: minmax(0, 1fr) minmax(125px, auto); gap: 0.7rem 1rem; padding: 1.05rem 1.15rem; }
+            .admin-identity { grid-column: 1; }
+            .admin-email { grid-column: 1; grid-row: 2; }
+            .admin-row > .status-pill { grid-column: 2; grid-row: 1; justify-self: end; }
+            .row-actions, .primary-label { grid-column: 1 / -1; justify-content: flex-start; text-align: left; }
+            .delete-hint { text-align: left; }
+        }
+        @media (max-width: 640px) {
+            .navbar { min-height: 64px; }
+            .logo img { height: 36px; max-width: 160px; }
+            .menu-toggle { display: inline-flex; align-items: center; gap: 0.45rem; }
+            .nav-menu { display: none; width: 100%; align-items: stretch; flex-direction: column; padding: 0.25rem 0 0.5rem; }
+            .nav-menu.open { display: flex; }
+            .nav-menu a { width: 100%; }
+            .page-hero { padding: 3rem 6% 3.2rem; }
+            .page-hero::after { right: -210px; }
+            .hero-content > p { font-size: 0.93rem; }
+            .admin-list-wrap { margin-top: -1.2rem; padding-right: 6%; padding-left: 6%; }
+            .list-toolbar { align-items: flex-start; }
+            .list-panel { border-radius: 10px; }
+            .admin-row { grid-template-columns: minmax(0, 1fr); }
+            .admin-row > .status-pill { grid-column: 1; grid-row: auto; justify-self: start; }
+            .admin-email { grid-row: auto; }
+            .row-actions, .primary-label { grid-column: 1; }
+            .row-actions button { flex: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar" aria-label="Main navigation">
+        <div class="logo"><a href="index.html" aria-label="FB News home"><img src="./image/logo_img.png" alt="FB News Channel"></a></div>
+        <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="navMenu"><i class="fas fa-bars" aria-hidden="true"></i> Menu</button>
+        <ul class="nav-menu" id="navMenu">
+            <li><a href="index.html"><i class="fas fa-home" aria-hidden="true"></i> Home</a></li>
+            <li><a href="admin.html"><i class="fas fa-sliders-h" aria-hidden="true"></i> Dashboard</a></li>
+            <li><a class="active" href="AdminList.html" aria-current="page"><i class="fas fa-users-cog" aria-hidden="true"></i> Admin list</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <section class="page-hero" aria-labelledby="pageTitle">
+            <div class="hero-content">
+                <span class="eyebrow"><i class="fas fa-shield-alt" aria-hidden="true"></i> Access control</span>
+                <h1 id="pageTitle">Admin accounts</h1>
+                <p>Review registration requests and manage who can access the newsroom dashboard.</p>
+            </div>
+        </section>
+
+        <section class="admin-list-wrap" aria-label="Registered administrators">
+            <div class="list-toolbar">
+                <p class="list-count" id="adminCount"><strong>—</strong> accounts</p>
+                <button type="button" class="refresh-button" id="refreshAdmins"><i class="fas fa-rotate" aria-hidden="true"></i> Refresh</button>
+            </div>
+            <p id="adminListMessage" class="list-message" role="status" aria-live="polite"></p>
+            <div class="list-panel">
+                <div class="list-header" aria-hidden="true">
+                    <span>Administrator</span><span>Email</span><span>Status</span><span style="text-align:right">Actions</span>
+                </div>
+                <div id="adminAccounts" aria-live="polite">
+                    <div class="empty-state"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i>Loading admin accounts…</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>© 2025 FB News Channel · Admin area</p>
+        <p>Administrator access is restricted to approved accounts.</p>
+    </footer>
+    <script src="js/AdminList.js"></script>
+</body>
+</html>
