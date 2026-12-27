@@ -1,4 +1,4 @@
-const ADMIN_API_URL = 'http://localhost:5000/api/admin';
+const ADMIN_API_URL = '/api/admin';
 const ADMIN_SESSION_KEY = 'fbNewsAdminToken';
 
 function setListMessage(message = '', type = '') {

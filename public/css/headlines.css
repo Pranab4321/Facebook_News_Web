@@ -1,0 +1,132 @@
+.latest-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+    gap: 24px;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 1.6rem 5% 4.5rem;
+    align-items: stretch;
+}
+.headline-card {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    min-width: 0;
+    height: clamp(200px, 30vw, 220px);
+    overflow: hidden;
+    border: 1px solid #dfe3e9;
+    border-radius: 18px;
+    background: radial-gradient(ellipse at 80% 15%, #627f96, transparent 65%), linear-gradient(145deg, #173952, #182941);
+    box-shadow: 0 4px 10px rgba(20, 34, 57, .08);
+}
+.headline-card .headline-thumbnail {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    /* object-fit: cover; */
+    object-position: center;
+}
+.headline-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent 48%, rgba(9, 21, 38, .94));
+}
+.headline-actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 18px;
+    width: 100%;
+    padding: 14px 20px;
+}
+.headline-readmore, .headline-description-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-family: inherit;
+    font-size: .94rem;
+    font-weight: 650;
+    line-height: 1.4;
+    text-decoration: none;
+}
+.headline-description-link { cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.headline-readmore[aria-disabled] { opacity: .7; }
+.headline-readmore[href]:hover, .headline-description-link:hover { color: #ffc9ca; }
+.headline-readmore:focus-visible, .headline-description-link:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 4px;
+    border-radius: 3px;
+}
+.headlines-state { grid-column: 1 / -1; padding: 24px 0; color: #586579; }
+.headlines-state button { display: block; margin-top: 10px; border: 0; padding: 10px 0; background: transparent; color: #b71522; font: inherit; text-decoration: underline; cursor: pointer; }
+
+.headline-dialog {
+    position: fixed;
+    margin: auto;
+    width: min(640px, calc(100% - 32px));
+    max-width: calc(100% - 32px);
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid #e3e7ed;
+    border-radius: 22px;
+    background: #fff;
+    color: #172338;
+    box-shadow: 0 24px 70px rgba(8, 20, 40, .3);
+}
+.headline-dialog::backdrop { background: rgba(9, 21, 38, .72); }
+.headline-dialog-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px clamp(18px, 4vw, 32px);
+    border-bottom: 1px solid #eee3e5;
+    background: #fff7f7;
+}
+.headline-dialog-eyebrow { color: #a71c26; font-size: .73rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.headline-dialog-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #e4cace;
+    border-radius: 9px;
+    background: #fff;
+    color: #7f1820;
+    cursor: pointer;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 650;
+}
+.headline-dialog-close:hover { background: #ffe9eb; }
+.headline-dialog-close:focus-visible { outline: 3px solid #b71522; outline-offset: 3px; }
+.headline-dialog-content { padding: clamp(20px, 4vw, 32px); overflow-wrap: anywhere; }
+.headline-dialog h2 { margin: 0 0 18px; font-size: clamp(1.5rem, 4vw, 2rem); line-height: 1.2; letter-spacing: -.025em; }
+.headline-dialog-text { margin: 0; color: #465166; font-size: 1rem; line-height: 1.8; white-space: pre-wrap; }
+@media (max-width: 560px) {
+    .latest-grid { padding: 1.3rem 6% 3.5rem; }
+    .headline-actions { padding-inline: 16px; }
+    .headline-dialog { border-radius: 16px; }
+}

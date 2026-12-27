@@ -1,5 +1,5 @@
 // API base URL
-const API_URL = 'http://localhost:5000/api/reporters';
+const API_URL = '/api/reporters';
 
 // Toast function
 function showToast(message, isSuccess = true) {

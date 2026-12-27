@@ -1019,6 +1019,17 @@
                     <div class="field-hint">Full URL to your FB channel</div>
                 </div>
 
+                <div class="field">
+                    <label for="thumbnailUrl"><i class="fas fa-image"></i> Thumbnail image URL <span>(optional)</span></label>
+                    <label for="thumbnailFile">Upload from device (JPEG, PNG, or WebP, up to 4 MB)</label>
+                    <input type="file" id="thumbnailFile" accept="image/jpeg,image/png,image/webp">
+                    <div class="field-hint" id="thumbnailUploadStatus" role="status" aria-live="polite">Choose an image to upload securely.</div>
+                    <input type="url" id="thumbnailUrl" name="thumbnailUrl" placeholder="https://example.com/story-image.jpg" aria-describedby="thumbnailHint">
+                    <div class="field-hint" id="thumbnailHint">Use an image URL beginning with https:// or http://</div>
+                    <img id="thumbnailPreview" alt="Thumbnail preview" hidden style="display:none;max-width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:12px;">
+                    <button type="button" id="removeThumbnailBtn" class="btn-admin" hidden>Remove thumbnail</button>
+                </div>
+
                 <!-- live preview of current values (from state) -->
                 <div class="preview-box">
                     <h3><i class="fas fa-eye"></i> Current preview (from state)</h3>
@@ -1035,9 +1046,16 @@
 
                 <div class="admin-actions">
                     <button type="submit" class="btn-admin"><i class="fas fa-save"></i> Save channel settings</button>
+                    <button type="button" id="cancelHeadlineEdit" class="btn-admin" hidden>Cancel editing</button>
                     <button type="button" id="deleteAllSettingsBtn" class="btn-admin btn-delete"><i class="fas fa-trash-alt"></i> Delete saved settings</button>
                 </div>
             </form>
+
+            <section class="headlines-management" aria-labelledby="headlinesManagementTitle" style="margin-top:2rem;">
+                <h2 id="headlinesManagementTitle">Saved headlines</h2>
+                <p id="headlinesStatus" role="status" aria-live="polite">Loading headlines...</p>
+                <div id="adminHeadlinesList"></div>
+            </section>
             
         </div>
     </div>

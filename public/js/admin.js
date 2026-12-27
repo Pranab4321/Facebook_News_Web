@@ -1,6 +1,6 @@
-const SETTINGS_API_URL = 'http://localhost:5000/api/settings';
-const REPORTERS_API_URL = 'http://localhost:5000/api/reporters';
-const ADMIN_API_URL = 'http://localhost:5000/api/admin';
+const SETTINGS_API_URL = '/api/settings';
+const REPORTERS_API_URL = '/api/reporters';
+const ADMIN_API_URL = '/api/admin';
 const ADMIN_SESSION_KEY = 'fbNewsAdminToken';
 const DEFAULT_SETTINGS_PREVIEW = {
   heading: 'No saved headline',
@@ -10,6 +10,7 @@ const DEFAULT_SETTINGS_PREVIEW = {
 
 let registrationOpen = false;
 let accessRequestsEnabled = false;
+let editingHeadlineId = null;
 
 function setAuthMessage(message = '', type = '') {
   const messageEl = document.getElementById('adminAuthMessage');
@@ -143,7 +144,7 @@ async function showAdminDashboard(admin) {
   document.getElementById('adminAuthView').hidden = true;
   document.getElementById('adminDashboard').hidden = false;
   document.getElementById('adminSignedInAs').textContent = admin.username;
-  await Promise.all([loadSettings(), loadReporterApplications(), loadAdminAccessRequests()]);
+  await Promise.all([loadSettings(), loadReporterApplications(), loadAdminAccessRequests(), loadManagedHeadlines()]);
 }
 
 async function signOut() {
@@ -300,6 +301,7 @@ async function saveSettings(event) {
     heading: document.getElementById('heading').value.trim(),
     description: document.getElementById('description').value.trim(),
     fblink: document.getElementById('fblink').value.trim()
+    ,thumbnailUrl: document.getElementById('thumbnailUrl').value.trim()
   };
 
   if (!formData.heading || !formData.description || !formData.fblink) {
@@ -309,19 +311,23 @@ async function saveSettings(event) {
 
   try {
     new URL(formData.fblink);
+    if (formData.thumbnailUrl) {
+      const imageUrl = new URL(formData.thumbnailUrl);
+      if (!['http:', 'https:'].includes(imageUrl.protocol)) throw new Error('Thumbnail must use HTTP or HTTPS');
+    }
   } catch (_error) {
-    showToast('Please enter a valid Facebook URL', false);
+    showToast(_error.message || 'Please enter valid HTTP or HTTPS URLs', false);
     return;
   }
 
-  const submitBtn = document.querySelector('.btn-admin');
+  const submitBtn = document.querySelector('#adminForm button[type="submit"]');
   const originalText = submitBtn.innerHTML;
   submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
   submitBtn.disabled = true;
 
   try {
-    const response = await adminFetch(SETTINGS_API_URL, {
-      method: 'PUT',
+    const response = await adminFetch(editingHeadlineId ? `${SETTINGS_API_URL}/${encodeURIComponent(editingHeadlineId)}` : SETTINGS_API_URL, {
+      method: editingHeadlineId ? 'PATCH' : 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(formData)
     });
@@ -335,6 +341,12 @@ async function saveSettings(event) {
     document.getElementById('heading').value = "";
     document.getElementById('description').value = "";
     document.getElementById('fblink').value = "";
+    document.getElementById('thumbnailUrl').value = '';
+    updateThumbnailPreview('');
+    editingHeadlineId = null;
+    document.getElementById('cancelHeadlineEdit').hidden = true;
+    document.querySelector('#adminForm button[type="submit"]').innerHTML = '<i class="fas fa-save"></i> Save channel settings';
+    await loadManagedHeadlines();
 
     showToast('Settings saved successfully');
   } catch (error) {
@@ -344,6 +356,112 @@ async function saveSettings(event) {
     submitBtn.innerHTML = originalText;
     submitBtn.disabled = false;
   }
+}
+
+function updateThumbnailPreview(value) {
+  const preview = document.getElementById('thumbnailPreview');
+  if (!preview) return;
+  try {
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Invalid image URL');
+    preview.src = url.href;
+    preview.hidden = false;
+    preview.style.display = 'block';
+    document.getElementById('removeThumbnailBtn').hidden = false;
+  } catch (_error) {
+    preview.removeAttribute('src');
+    preview.hidden = true;
+    preview.style.display = 'none';
+    document.getElementById('removeThumbnailBtn').hidden = true;
+  }
+}
+
+function uploadHeadlineThumbnail(file) {
+  const status = document.getElementById('thumbnailUploadStatus');
+  if (!file) return;
+  if (!['image/jpeg','image/png','image/webp'].includes(file.type)) { status.textContent = 'Choose a JPEG, PNG, or WebP image.'; return; }
+  if (file.size > 4 * 1024 * 1024) { status.textContent = 'Image must be 4 MB or smaller.'; return; }
+  const token = sessionStorage.getItem(ADMIN_SESSION_KEY);
+  if (!token) { status.textContent = 'Please sign in again before uploading.'; return; }
+  const data = new FormData(); data.append('thumbnail', file);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', `${SETTINGS_API_URL}/upload-thumbnail`);
+  xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+  status.textContent = 'Uploading… 0%';
+  xhr.upload.addEventListener('progress', event => {
+    if (event.lengthComputable) status.textContent = `Uploading… ${Math.round(event.loaded / event.total * 100)}%`;
+  });
+  xhr.addEventListener('load', () => {
+    let result = {}; try { result = JSON.parse(xhr.responseText); } catch (_error) {}
+    if (xhr.status < 200 || xhr.status >= 300 || !result.success || !result.thumbnailUrl) {
+      status.textContent = result.message || 'Upload failed. You can enter a thumbnail URL below.'; return;
+    }
+    document.getElementById('thumbnailUrl').value = result.thumbnailUrl;
+    updateThumbnailPreview(result.thumbnailUrl);
+    status.textContent = 'Uploaded. This image will appear on the website after you save the headline.';
+  });
+  xhr.addEventListener('error', () => { status.textContent = 'Upload failed. Check your connection and try again.'; });
+  xhr.send(data);
+}
+
+function escapeAttribute(value) { return escapeHtml(value); }
+
+async function loadManagedHeadlines() {
+  const root = document.getElementById('adminHeadlinesList');
+  const status = document.getElementById('headlinesStatus');
+  if (!root || !status) return;
+  status.textContent = 'Loading headlines...';
+  try {
+    const response = await adminFetch(`${SETTINGS_API_URL}/headlines`);
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || 'Could not load headlines');
+    const items = Array.isArray(result.data) ? result.data : [];
+    status.textContent = items.length ? `${items.length} saved headline${items.length === 1 ? '' : 's'}` : 'No headlines saved yet.';
+    root.innerHTML = items.map(item => `<article class="reporter-card" style="margin:12px 0;">
+      <h3>${escapeHtml(item.heading || 'Untitled headline')}</h3><p>${escapeHtml(item.description || '')}</p>
+      ${item.thumbnailUrl ? `<img src="${escapeAttribute(item.thumbnailUrl)}" alt="Thumbnail for ${escapeAttribute(item.heading)}" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;">` : ''}
+      <div class="reporter-actions"><button type="button" class="action-btn approve" data-headline-edit="${escapeAttribute(item._id)}">Edit</button>
+      <button type="button" class="action-btn reject" data-headline-delete="${escapeAttribute(item._id)}">Delete</button></div></article>`).join('');
+  } catch (error) {
+    status.textContent = error.message || 'Could not load headlines.';
+    root.innerHTML = '';
+  }
+}
+
+function startHeadlineEdit(id) {
+  adminFetch(`${SETTINGS_API_URL}/headlines`).then(response => response.json()).then(result => {
+    const item = result.data?.find(headline => headline._id === id);
+    if (!result.success || !item) throw new Error('Headline not found');
+    document.getElementById('heading').value = item.heading || '';
+    document.getElementById('description').value = item.description || '';
+    document.getElementById('fblink').value = item.fblink || '';
+    document.getElementById('thumbnailUrl').value = item.thumbnailUrl || '';
+    updateThumbnailPreview(item.thumbnailUrl || '');
+    editingHeadlineId = id;
+    document.getElementById('cancelHeadlineEdit').hidden = false;
+    document.querySelector('#adminForm button[type="submit"]').innerHTML = '<i class="fas fa-save"></i> Update headline';
+    document.getElementById('heading').focus();
+  }).catch(error => showToast(error.message || 'Could not load headline', false));
+}
+
+async function deleteManagedHeadline(id) {
+  if (!window.confirm('Delete this headline? This cannot be undone.')) return;
+  try {
+    const response = await adminFetch(`${SETTINGS_API_URL}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || 'Could not delete headline');
+    if (editingHeadlineId === id) cancelHeadlineEdit();
+    showToast('Headline deleted');
+    await loadManagedHeadlines();
+  } catch (error) { showToast(error.message || 'Could not delete headline', false); }
+}
+
+function cancelHeadlineEdit() {
+  editingHeadlineId = null;
+  document.getElementById('adminForm').reset();
+  updateThumbnailPreview('');
+  document.getElementById('cancelHeadlineEdit').hidden = true;
+  document.querySelector('#adminForm button[type="submit"]').innerHTML = '<i class="fas fa-save"></i> Save channel settings';
 }
 
 async function loadReporterApplications() {
@@ -567,6 +685,21 @@ document.addEventListener('DOMContentLoaded', () => {
   if (form) {
     form.addEventListener('submit', saveSettings);
   }
+  document.getElementById('thumbnailUrl')?.addEventListener('input', event => updateThumbnailPreview(event.target.value.trim()));
+  document.getElementById('thumbnailFile')?.addEventListener('change', event => uploadHeadlineThumbnail(event.target.files?.[0]));
+  document.getElementById('removeThumbnailBtn')?.addEventListener('click', () => {
+    document.getElementById('thumbnailUrl').value = '';
+    document.getElementById('thumbnailFile').value = '';
+    updateThumbnailPreview('');
+    document.getElementById('thumbnailUploadStatus').textContent = 'Thumbnail cleared. Save the headline to remove it.';
+  });
+  document.getElementById('cancelHeadlineEdit')?.addEventListener('click', cancelHeadlineEdit);
+  document.getElementById('adminHeadlinesList')?.addEventListener('click', event => {
+    const editButton = event.target.closest('[data-headline-edit]');
+    const deleteButton = event.target.closest('[data-headline-delete]');
+    if (editButton) startHeadlineEdit(editButton.dataset.headlineEdit);
+    if (deleteButton) deleteManagedHeadline(deleteButton.dataset.headlineDelete);
+  });
 
           
   const deleteBtn = document.getElementById('deleteAllSettingsBtn');

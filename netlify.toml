@@ -1,0 +1,18 @@
+[build]
+  base = "server"
+  publish = "../public"
+  command = "node --check app.js"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["express", "mongoose", "multer", "@imagekit/nodejs", "nodemailer", "twilio", "serverless-http"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true

@@ -16,6 +16,16 @@ const SettingsSchema = new mongoose.Schema({
     required: true,
     trim: true
   },
+  thumbnailUrl: {
+    type: String,
+    trim: true,
+    default: ''
+  },
+  creatorId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Admin',
+    default: null
+  },
   updatedAt: {
     type: Date,
     default: Date.now

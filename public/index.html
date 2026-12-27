@@ -277,51 +277,6 @@
             padding-bottom: 8px;
         }
 
-        .latest-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 2rem;
-            padding: 1rem 6% 3rem;
-        }
-
-        .card {
-            background: white;
-            flex: 1 1 280px;
-            border-radius: 28px;
-            padding: 1.5rem;
-            box-shadow: 0 12px 30px -8px #e2e8f0;
-            transition: 0.25s ease;
-            border: 1px solid #f1f5f9;
-        }
-        .card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 30px 40px -12px #b9cfef;
-        }
-        .card i {
-            font-size: 2.2rem;
-            background: #e6eeff;
-            padding: 14px;
-            border-radius: 22px;
-            color: #1d4ed8;
-            margin-bottom: 1.5rem;
-        }
-        .card h3 {
-            font-size: 1.5rem;
-            margin-bottom: 0.6rem;
-        }
-        .card p {
-            color: #475569;
-            margin-bottom: 1.2rem;
-        }
-        .card .readmore {
-            color: #1d4ed8;
-            font-weight: 600;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
         /* category highlights (used in homepage) */
         .category-showcase {
             background: #ffffff;
@@ -612,7 +567,8 @@
             overflow: hidden;
             border: 1px solid rgba(255,255,255,0.16);
             border-radius: 30px;
-            background: linear-gradient(145deg, #182941, #0e1727 72%);
+            /* background: linear-gradient(145deg, #182941, #0e1727 72%); */
+            background: linear-gradient(145deg, #99b1d4, #26467e 72%);
             box-shadow: 0 35px 75px -34px rgba(17,31,52,0.68);
         }
         .placeholder-img::before, .placeholder-img::after {
@@ -663,38 +619,6 @@
         }
         .section-title span { border: 0; padding: 0; }
         .section-note { margin-bottom: 0.3rem; color: var(--muted); font-size: 0.92rem; }
-        .latest-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
-            max-width: 1320px;
-            margin: 0 auto;
-            padding: 1.6rem 5% 4.5rem;
-            gap: 1.2rem;
-        }
-        .card {
-            min-height: 255px;
-            padding: 1.6rem;
-            border: 1px solid var(--line);
-            border-radius: 18px;
-            box-shadow: 0 8px 24px rgba(20,34,57,0.045);
-        }
-        .card:hover { transform: translateY(-5px); border-color: #f2b8bb; box-shadow: 0 20px 36px -18px rgba(20,34,57,0.25); }
-        .card i {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 50px;
-            height: 50px;
-            padding: 0;
-            border-radius: 15px;
-            background: #fff0f0;
-            color: var(--brand);
-            font-size: 1.3rem;
-        }
-        .card h3 { color: var(--ink); font-size: 1.22rem; line-height: 1.35; }
-        .card p { color: var(--muted); line-height: 1.7; }
-        .card .readmore { color: var(--brand-dark); }
-
         .category-showcase {
             margin: 0;
             padding: 3rem max(5%, calc((100% - 1320px) / 2));
@@ -771,6 +695,7 @@
             *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
         }
     </style>
+    <link rel="stylesheet" href="css/headlines.css">
 </head>
 <body>
     <!-- ===== NAVBAR (with dropdown, apply button) ===== -->
@@ -778,7 +703,7 @@
 
         <div class="logo">
             <a href="#">
-                <i class="fas fa-newspaper"></i>
+                <!-- <i class="fas fa-newspaper"></i> -->
                 <img src="./image/logo_img.png" alt="logo">
             </a>
         </div>
@@ -805,10 +730,11 @@
     <header class="hero">
         <div class="hero-content">
             <span class="hero-kicker">Independent news. Every day.</span>
-            <h1>Truth moves fast. We move with it.</h1>
-            <p>FB News Channel – independent, fearless, and always first. Join thousands of daily readers.</p>
-            <div class="btn-group">
-                <a href="https://www.facebook.com/pranab.mahananda.2025" target="_blank" rel="noopener noreferrer" class="btn-primary"><i class="fab fa-facebook-f"></i> Follow us on Facebook</a>
+            <h1>Online Tripura</h1>
+            <h2>Truth moves fast. We move with it.</h2>
+            <p>Online Tripura – independent, fearless, and always first. Join thousands of daily readers.</p>
+            <b><p>A companion to all, standing by honesty.</p></b>            <div class="btn-group">
+                <a href="https://www.facebook.com/onlinetripuranews" target="_blank" rel="noopener noreferrer" class="btn-primary"><i class="fab fa-facebook-f"></i> Follow us on Facebook</a>
                 <!-- <a href="#" class="btn-outline"><i class="fas fa-envelope"></i> Subscribe</a> -->
             </div>
         </div>
@@ -854,7 +780,7 @@
     <!-- ===== ABOUT PREVIEW (id="about") ===== -->
     <section id="about" class="about-preview">
         <div class="about-text">
-            <h2>About FB News Channel</h2>
+            <h2>About Our News Platform</h2>
             <div class="lead">We’ve been delivering fact-based reporting since 2010. Independent, unbiased, and committed to the community.</div>
             <p>Our team of professional journalists and citizen reporters works 24/7 to bring you stories that matter. We believe in transparent journalism and giving a voice to the unheard.</p>
             <div class="about-stats">
@@ -874,9 +800,20 @@
 
     </section>
 
+    <dialog id="headlineDescriptionDialog" class="headline-dialog" aria-labelledby="headlineDescriptionTitle">
+        <div class="headline-dialog-toolbar">
+            <span class="headline-dialog-eyebrow">FB News · Story details</span>
+            <button type="button" id="closeHeadlineDescription" class="headline-dialog-close" autofocus><span aria-hidden="true">×</span> Close</button>
+        </div>
+        <div class="headline-dialog-content">
+            <h2 id="headlineDescriptionTitle"></h2>
+            <p id="headlineDescriptionText" class="headline-dialog-text"></p>
+        </div>
+    </dialog>
+
     <!-- footer -->
     <footer>
-        <p>© 2025 FB News Channel. All rights reserved. Designed for impact & WordPress.</p>
+        <p>Online A Facebook News Channel. All rights reserved.</p>
         <p style="margin-top: 1rem; opacity: 0.6;"><i class="fas fa-tv"></i> follow us: 
             <i class="fab fa-facebook" style="margin-left: 10px;"></i> <i class="fab fa-x-twitter"></i> <i class="fab fa-instagram"></i> <i class="fab fa-youtube"></i>
         </p>

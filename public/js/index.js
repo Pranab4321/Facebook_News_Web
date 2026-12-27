@@ -1,71 +1,133 @@
-const HEADLINES_API_URL = 'http://localhost:5000/api/settings/headlines';
-const HEADLINE_CARD_ICONS = [
-  'fas fa-microphone-alt',
-  'fas fa-rocket',
-  'fas fa-scale-balanced',
-  'fas fa-futbol'
-];
+const HEADLINES_API_URL = '/api/settings/headlines';
+let descriptionDialog;
+let descriptionTrigger;
+let savedScrollStyles;
 
-function createHeadlineCard(item, index) {
-  const card = document.createElement('div');
-  card.className = 'card';
+function safeHeadlineUrl(value) {
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : '';
+  } catch (_error) { return ''; }
+}
 
-  const icon = document.createElement('i');
-  icon.className = HEADLINE_CARD_ICONS[index % HEADLINE_CARD_ICONS.length];
+function initDescriptionDialog() {
+  descriptionDialog = document.getElementById('headlineDescriptionDialog');
+  document.getElementById('closeHeadlineDescription').addEventListener('click', () => descriptionDialog.close());
+  // Native dialog handles Escape, focus containment, and background inertness.
+  descriptionDialog.addEventListener('close', () => {
+    if (savedScrollStyles) {
+      document.documentElement.style.overflow = savedScrollStyles.html;
+      document.body.style.overflow = savedScrollStyles.body;
+      savedScrollStyles = null;
+    }
+    if (descriptionTrigger?.isConnected) descriptionTrigger.focus({ preventScroll: true });
+  });
+  const outside = event => {
+    const rect = descriptionDialog.getBoundingClientRect();
+    return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
+  };
+  let startedOutside = false;
+  descriptionDialog.addEventListener('pointerdown', event => { startedOutside = outside(event); });
+  descriptionDialog.addEventListener('click', event => {
+    if (startedOutside && outside(event)) descriptionDialog.close();
+    startedOutside = false;
+  });
+}
 
-  const heading = document.createElement('h3');
-  heading.textContent = item.heading || 'Untitled headline';
+function showHeadlineDescription(item, trigger) {
+  document.getElementById('headlineDescriptionTitle').textContent = item.heading || 'Untitled headline';
+  document.getElementById('headlineDescriptionText').textContent = item.description || 'No description available.';
+  descriptionTrigger = trigger;
+  if (!descriptionDialog.open) {
+    savedScrollStyles = { html: document.documentElement.style.overflow, body: document.body.style.overflow };
+    descriptionDialog.showModal();
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+  }
+}
 
-  const description = document.createElement('p');
-  description.textContent = item.description || 'No description available.';
-
-  const link = document.createElement('a');
-  link.className = 'readmore';
-  link.href = item.fblink || '#';
-  link.target="_blank";
-  link.innerHTML = 'Read more <i class="fas fa-arrow-right"></i>';
-
-  card.append(icon, heading, description, link);
+function createHeadlineCard(item) {
+  const card = document.createElement('article');
+  card.className = 'headline-card';
+  card.setAttribute('aria-label', item.heading || 'News headline');
+  const imageUrl = safeHeadlineUrl(item.thumbnailUrl);
+  if (imageUrl) {
+    const thumbnail = document.createElement('img');
+    thumbnail.className = 'headline-thumbnail';
+    thumbnail.src = imageUrl;
+    thumbnail.alt = '';
+    thumbnail.loading = 'lazy';
+    thumbnail.decoding = 'async';
+    thumbnail.addEventListener('error', () => thumbnail.remove());
+    card.append(thumbnail);
+  }
+  const actions = document.createElement('div');
+  actions.className = 'headline-actions';
+  const destination = safeHeadlineUrl(item.videoUrl) || safeHeadlineUrl(item.fblink);
+  const link = document.createElement(destination ? 'a' : 'span');
+  link.className = 'headline-readmore';
+  link.textContent = 'Read more';
+  if (destination) {
+    link.href = destination;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('aria-label', 'Read more about ' + (item.heading || 'this news item') + ' (opens in a new tab)');
+  } else { link.setAttribute('aria-disabled', 'true'); }
+  const arrow = document.createElement('span');
+  arrow.textContent = '→';
+  arrow.setAttribute('aria-hidden', 'true');
+  link.append(arrow);
+  // A button styled as a link provides keyboard semantics for opening a dialog.
+  const description = document.createElement('button');
+  description.type = 'button';
+  description.className = 'headline-description-link';
+  description.textContent = 'Description';
+  description.setAttribute('aria-haspopup', 'dialog');
+  description.setAttribute('aria-controls', 'headlineDescriptionDialog');
+  description.setAttribute('aria-label', 'Description of ' + (item.heading || 'this news item'));
+  description.addEventListener('click', () => showHeadlineDescription(item, description));
+  actions.append(link, description);
+  card.append(actions);
   return card;
 }
 
-function renderFallbackCard(root, message) {
-  root.innerHTML = '';
-  root.append(createHeadlineCard({
-    heading: message,
-    description: 'Please add headline data from the admin dashboard.',
-    fblink: '#'
-  }, 0));
+function showHeadlineState(root, message, retry = false) {
+  const state = document.createElement('p');
+  state.className = 'headlines-state';
+  state.setAttribute('role', 'status');
+  state.textContent = message;
+  if (retry) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Try again';
+    button.addEventListener('click', loadHeadlines);
+    state.append(button);
+  }
+  root.replaceChildren(state);
 }
 
 async function loadHeadlines() {
   const root = document.querySelector('.latest-grid');
-  if (!root) {
-    return;
-  }
-
+  if (!root) return;
+  root.setAttribute('aria-busy', 'true');
+  showHeadlineState(root, 'Loading headlines…');
   try {
     const response = await fetch(HEADLINES_API_URL);
     const result = await response.json();
-
-    if (!result.success) {
-      throw new Error(result.message || 'Failed to load headlines');
-    }
-
+    if (!response.ok || !result.success) throw new Error(result.message || 'Failed to load headlines');
     const headlines = Array.isArray(result.data) ? result.data : [];
     if (!headlines.length) {
-      renderFallbackCard(root, 'No headlines found');
+      showHeadlineState(root, 'No headlines have been published yet.');
       return;
     }
-
-    root.innerHTML = '';
-    headlines.forEach((item, index) => {
-      root.append(createHeadlineCard(item, index));
-    });
+    root.replaceChildren(...headlines.map(createHeadlineCard));
   } catch (error) {
     console.error('Error loading headlines:', error);
-    renderFallbackCard(root, 'Unable to load headlines');
-  }
+    showHeadlineState(root, 'Unable to load headlines. Please try again.', true);
+  } finally { root.setAttribute('aria-busy', 'false'); }
 }
 
-document.addEventListener('DOMContentLoaded', loadHeadlines);
+document.addEventListener('DOMContentLoaded', () => {
+  initDescriptionDialog();
+  loadHeadlines();
+});
