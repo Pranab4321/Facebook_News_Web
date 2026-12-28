@@ -1,4 +1,4 @@
-const ADMIN_API_URL = '/api/admin';
+const ADMIN_API_URL = `${FB_API_BASE}/admin`;
 const ADMIN_SESSION_KEY = 'fbNewsAdminToken';
 
 function setListMessage(message = '', type = '') {

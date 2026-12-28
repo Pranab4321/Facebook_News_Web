@@ -1,5 +1,5 @@
 // API base URL
-const API_URL = '/api/reporters';
+const API_URL = `${FB_API_BASE}/reporters`;
 
 // Toast function
 function showToast(message, isSuccess = true) {

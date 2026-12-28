@@ -13,6 +13,7 @@
     display: flex;
     align-items: flex-end;
     min-width: 0;
+    max-width: 340px;
     height: clamp(200px, 30vw, 220px);
     overflow: hidden;
     border: 1px solid #dfe3e9;

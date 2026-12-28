@@ -1,4 +1,4 @@
-const HEADLINES_API_URL = '/api/settings/headlines';
+const HEADLINES_API_URL = `${FB_API_BASE}/settings/headlines`;
 let descriptionDialog;
 let descriptionTrigger;
 let savedScrollStyles;
